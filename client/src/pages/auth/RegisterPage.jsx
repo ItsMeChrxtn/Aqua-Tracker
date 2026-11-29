@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import toast from '../../utils/notify';
 import { useAuth } from '../../auth/AuthContext';
 import { apiErrorMessage } from '../../api/client';
@@ -16,17 +16,13 @@ const hasLetters = (value) => !/^[0-9+() -]*$/.test(value);
 
 const EMPTY = { firstName: '', lastName: '', email: '', password: '', confirmPassword: '', phone: '', barangay: '', address: '' };
 
-const ACCOUNT_TYPES = [
-  { value: 'fishpond_owner', label: 'Fishpond Owner', hint: 'Monitor my fishpond and sell my harvest', icon: 'fish' },
-  { value: 'buyer', label: 'Buyer', hint: 'Buy fresh fish from local fishponds', icon: 'cart' },
-];
-
-export default function RegisterPage() {
+// /register is for fishpond owners only. Buyers sign up from the marketplace
+// (/marketplace/register), which renders this page with buyer set.
+export default function RegisterPage({ buyer = false }) {
   const { register } = useAuth();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const [accountType, setAccountType] = useState(params.get('type') === 'buyer' ? 'buyer' : 'fishpond_owner');
-  const isBuyer = accountType === 'buyer';
+  const accountType = buyer ? 'buyer' : 'fishpond_owner';
+  const isBuyer = buyer;
   const [form, setForm] = useState(EMPTY);
   const [loading, setLoading] = useState(false);
 
@@ -91,30 +87,19 @@ export default function RegisterPage() {
                 <Icon name="freshwater" className="h-6 w-6 text-white" />
               </div>
             </Link>
-            <h1 className="font-display text-3xl font-semibold tracking-tight text-slate-900">Create your AquaTrack account</h1>
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-slate-900">{isBuyer ? 'Register as a buyer' : 'Create your AquaTrack account'}</h1>
             <p className="mt-1.5 text-sm text-slate-600">{isBuyer ? 'Buy fish from fishpond owners in Noveleta, Cavite' : 'For small-scale fishpond operators in Noveleta, Cavite'}</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
-            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Account type">
-              {ACCOUNT_TYPES.map((t) => (
-                <button
-                  type="button"
-                  key={t.value}
-                  role="radio"
-                  aria-checked={accountType === t.value}
-                  onClick={() => setAccountType(t.value)}
-                  className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors ${
-                    accountType === t.value ? 'border-brand-600 bg-brand-50' : 'border-slate-200 hover:border-brand-300'
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-                    <Icon name={t.icon} className="h-4 w-4 text-brand-600" /> {t.label}
-                  </span>
-                  <span className="text-[11px] leading-snug text-slate-500">{t.hint}</span>
-                </button>
-              ))}
-            </div>
+            {isBuyer && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-brand-200 bg-brand-50 p-3">
+                <Icon name="cart" className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
+                <p className="text-xs leading-snug text-brand-800">
+                  <span className="font-semibold">Buyer account</span> — browse fish from local fishponds and place orders for pickup or delivery.
+                </p>
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <Field label="First name" required>
                 <Input required value={form.firstName} onChange={update('firstName')} placeholder="Juan" autoComplete="given-name" />
@@ -161,8 +146,14 @@ export default function RegisterPage() {
               Sign in
             </Link>
           </p>
-          <Link to="/" className="mt-3 flex items-center justify-center gap-1 text-xs text-slate-400 hover:text-slate-600 lg:justify-start">
-            <Icon name="arrowRight" className="h-3.5 w-3.5 rotate-180" /> Back to homepage
+          {isBuyer ? (
+            <p className="mt-2 text-center text-xs text-slate-500 lg:text-left">
+              Own a fishpond?{' '}
+              <Link to="/register" className="font-semibold text-brand-600 hover:text-brand-700">Register your fishpond instead</Link>
+            </p>
+          ) : null}
+          <Link to={isBuyer ? '/marketplace' : '/'} className="mt-3 flex items-center justify-center gap-1 text-xs text-slate-400 hover:text-slate-600 lg:justify-start">
+            <Icon name="arrowRight" className="h-3.5 w-3.5 rotate-180" /> {isBuyer ? 'Back to marketplace' : 'Back to homepage'}
           </Link>
         </div>
       </div>

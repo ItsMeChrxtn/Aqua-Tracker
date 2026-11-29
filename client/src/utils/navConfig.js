@@ -78,6 +78,7 @@ export const NAV_CONFIG = {
       section: 'Administration',
       items: [
         { label: 'User & Role Management', to: '/admin/users', icon: 'users' },
+        { label: 'Inspection', to: '/admin/inspections', icon: 'approval' },
         { label: 'Species Management', to: '/admin/species', icon: 'fish' },
         { label: 'System Settings', to: '/admin/settings', icon: 'settings' },
         { label: 'Activity Logs', to: '/admin/activity-logs', icon: 'clipboard' },

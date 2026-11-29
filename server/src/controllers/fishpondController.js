@@ -6,6 +6,8 @@ const { ApiError } = require('../middleware/errorHandler');
 const { logActivity } = require('../utils/activityLog');
 const { createNotification } = require('../utils/notify');
 const { getPondFishCount } = require('../utils/capacity');
+const { ensureInspection } = require('../utils/inspection');
+const Inspection = require('../models/Inspection');
 
 const MAX_AREA_HECTARES = 100;
 const SQUARE_METERS_PER_HECTARE = 10000;
@@ -169,6 +171,8 @@ const deleteFishpond = asyncHandler(async (req, res) => {
   if (activeCycles > 0) throw new ApiError(400, 'Cannot delete a fishpond with an active production cycle');
 
   await fishpond.deleteOne();
+  // Drop it from the admin's queue; finished inspections stay on record.
+  await Inspection.deleteMany({ fishpond: fishpond._id, status: 'for_inspection' });
   if (!isOwner) {
     await createNotification({
       user: fishpond.owner,
@@ -191,6 +195,8 @@ const approveFishpond = asyncHandler(async (req, res) => {
   fishpond.approvedAt = new Date();
   fishpond.verifyCode = fishpond.verifyCode || newVerifyCode();
   await fishpond.save();
+  // Next step: the Main Admin inspects it and issues the Order of Payment.
+  await ensureInspection(fishpond);
 
   await createNotification({
     user: fishpond.owner,

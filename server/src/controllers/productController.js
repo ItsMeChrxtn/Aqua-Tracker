@@ -118,8 +118,12 @@ const deleteProduct = asyncHandler(async (req, res) => {
 // What buyers see: available products with kilos left, from active owners.
 const MARKET_POPULATE = [...POPULATE.slice(0, 2), { path: 'owner', select: 'name phone barangay status' }];
 
+// Visitors who are not signed in see the same listings, without the owner's phone number.
+const PUBLIC_POPULATE = [...POPULATE.slice(0, 2), { path: 'owner', select: 'name barangay status' }];
+
 // GET /api/marketplace/products?q=&speciesId=&productType=&barangay=&sort=price_asc|price_desc|newest
-const listMarketplace = asyncHandler(async (req, res) => {
+// GET /api/public/marketplace/products (same filters, no login)
+const marketplaceLister = (populate) => asyncHandler(async (req, res) => {
   const filter = { status: 'available', availableKg: { $gt: 0 } };
   if (req.query.speciesId) filter.species = req.query.speciesId;
   if (req.query.productType) filter.productType = req.query.productType;
@@ -130,15 +134,30 @@ const listMarketplace = asyncHandler(async (req, res) => {
   filter.owner = { $in: activeOwners };
 
   const sort = { price_asc: { pricePerKg: 1 }, price_desc: { pricePerKg: -1 } }[req.query.sort] || { createdAt: -1 };
-  const products = await Product.find(filter).populate(MARKET_POPULATE).sort(sort);
+  const products = await Product.find(filter).populate(populate).sort(sort);
   res.json({ success: true, products });
 });
 
 // GET /api/marketplace/products/:id
-const getMarketplaceProduct = asyncHandler(async (req, res) => {
-  const product = await Product.findById(req.params.id).populate(MARKET_POPULATE);
+// GET /api/public/marketplace/products/:id
+const marketplaceGetter = (populate) => asyncHandler(async (req, res) => {
+  const product = await Product.findById(req.params.id).populate(populate);
   if (!product || product.status !== 'available' || product.owner?.status !== 'active') throw new ApiError(404, 'This product is no longer available');
   res.json({ success: true, product });
 });
 
-module.exports = { listMyProducts, createProduct, updateProduct, deleteProduct, listMarketplace, getMarketplaceProduct };
+const listMarketplace = marketplaceLister(MARKET_POPULATE);
+const getMarketplaceProduct = marketplaceGetter(MARKET_POPULATE);
+const listPublicMarketplace = marketplaceLister(PUBLIC_POPULATE);
+const getPublicMarketplaceProduct = marketplaceGetter(PUBLIC_POPULATE);
+
+module.exports = {
+  listMyProducts,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+  listMarketplace,
+  getMarketplaceProduct,
+  listPublicMarketplace,
+  getPublicMarketplaceProduct,
+};

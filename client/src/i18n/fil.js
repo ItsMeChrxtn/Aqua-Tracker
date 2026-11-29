@@ -13,6 +13,7 @@ const FIL = {
   'Water Quality': 'Kalidad ng Tubig',
   'Survival Monitoring': 'Pagsubaybay sa Buhay na Isda',
   Harvest: 'Ani',
+  Inspection: 'Inspeksyon',
   'Harvest Estimation': 'Tantiya ng Ani',
   'Sales & Marketplace': 'Benta at Pamilihan',
   'Sales Records': 'Talaan ng Benta',

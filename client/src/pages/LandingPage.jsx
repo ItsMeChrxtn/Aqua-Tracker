@@ -5,6 +5,7 @@ import Icon from '../components/ui/Icon';
 import Button from '../components/ui/Button';
 import Reveal from '../components/ui/Reveal';
 import WaveDivider from '../components/landing/WaveDivider';
+import SiteNavBar from '../components/landing/SiteNavBar';
 
 const FEATURES = [
   { icon: 'fish', title: 'Fishpond & Production Monitoring', desc: 'Track every fishpond and production cycle from one centralized dashboard.', tone: 'brand' },
@@ -90,68 +91,17 @@ function DashboardPreview() {
   );
 }
 
-function NavBar() {
-  const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-
+export default function LandingPage() {
+  // Section links from other pages (e.g. /#features from the marketplace) land
+  // before the section is rendered, so scroll to it once mounted.
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.scrollIntoView();
   }, []);
 
   return (
-    <header
-      className={`sticky top-0 z-40 border-b bg-white/90 backdrop-blur transition-all duration-300 ${
-        scrolled ? 'border-slate-300 shadow-md' : 'border-transparent shadow-none'
-      }`}
-    >
-      <div className={`mx-auto flex max-w-6xl items-center justify-between px-5 transition-all duration-300 sm:px-8 ${scrolled ? 'py-2.5' : 'py-3.5'}`}>
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 shadow-sm">
-            <Icon name="freshwater" className="h-5 w-5 text-white" />
-          </div>
-          <span className="font-display text-[18px] font-semibold tracking-tight text-slate-900">AquaTrack</span>
-        </div>
-        <nav className="hidden items-center gap-7 text-sm font-semibold text-slate-700 md:flex">
-          <a href="#features" className="transition-colors hover:text-brand-600">Features</a>
-          <a href="#how-it-works" className="transition-colors hover:text-brand-600">How It Works</a>
-          <a href="#who" className="transition-colors hover:text-brand-600">Who It's For</a>
-        </nav>
-        <div className="hidden items-center gap-2.5 md:flex">
-          <Link to="/login">
-            <Button variant="secondary" size="sm">Sign In</Button>
-          </Link>
-          <Link to="/register">
-            <Button variant="accent" size="sm">Register Now</Button>
-          </Link>
-        </div>
-        <button onClick={() => setOpen((o) => !o)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-50 md:hidden">
-          <Icon name={open ? 'close' : 'menu'} className="h-5 w-5" />
-        </button>
-      </div>
-      {open && (
-        <div className="border-t border-slate-300 bg-white px-5 py-4 md:hidden">
-          <nav className="flex flex-col gap-3 text-sm font-semibold text-slate-700">
-            <a href="#features" onClick={() => setOpen(false)}>Features</a>
-            <a href="#how-it-works" onClick={() => setOpen(false)}>How It Works</a>
-            <a href="#who" onClick={() => setOpen(false)}>Who It's For</a>
-          </nav>
-          <div className="mt-4 flex gap-2.5">
-            <Link to="/login" className="flex-1"><Button variant="secondary" size="sm" className="w-full justify-center">Sign In</Button></Link>
-            <Link to="/register" className="flex-1"><Button variant="accent" size="sm" className="w-full justify-center">Register</Button></Link>
-          </div>
-        </div>
-      )}
-    </header>
-  );
-}
-
-export default function LandingPage() {
-  return (
     <div className="min-h-screen bg-white font-sans">
-      <NavBar />
+      <SiteNavBar />
 
       {/* Hero */}
       <section className="relative overflow-hidden bg-gradient-to-br from-brand-600 via-brand-800 to-slate-900">
@@ -196,7 +146,7 @@ export default function LandingPage() {
                     <Icon name="arrowRight" className="h-4 w-4" />
                   </Button>
                 </Link>
-                <Link to="/register?type=buyer">
+                <Link to="/marketplace">
                   <Button variant="secondary" className="w-full border-white/30 bg-white/10 px-6 py-3 text-[15px] text-white hover:bg-white/20 sm:w-auto">
                     <Icon name="cart" className="h-4 w-4" />
                     Buy Fresh Fish

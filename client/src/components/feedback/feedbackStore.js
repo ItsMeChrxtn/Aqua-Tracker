@@ -95,3 +95,23 @@ export async function confirm(message, { title = 'Are you sure?', danger = true 
   });
   return result.isConfirmed;
 }
+
+// Alert with up to three choices. Resolves to 'confirm', 'deny' or null.
+export async function choose(message, { title, icon = 'info', confirmText = 'OK', denyText, cancelText = 'Close' } = {}) {
+  clearTimeout(fallbackTimer);
+  loading = false;
+  const result = await base.fire({
+    icon,
+    title,
+    text: message,
+    showDenyButton: Boolean(denyText),
+    showCancelButton: true,
+    confirmButtonText: confirmText,
+    denyButtonText: denyText,
+    denyButtonColor: '#475569',
+    cancelButtonText: cancelText,
+  });
+  if (result.isConfirmed) return 'confirm';
+  if (result.isDenied) return 'deny';
+  return null;
+}

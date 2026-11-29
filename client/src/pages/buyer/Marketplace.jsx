@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import toast from '../../utils/notify';
+import toast, { choose } from '../../utils/notify';
 import { useAuth } from '../../auth/AuthContext';
-import { marketplaceApi, orderApi } from '../../api/marketplace';
+import { marketplaceApi, orderApi, publicMarketplaceApi } from '../../api/marketplace';
 import { apiErrorMessage } from '../../api/client';
 import { useSpeciesList } from '../../hooks/useSpeciesList';
 import Badge from '../../components/ui/Badge';
@@ -23,7 +23,9 @@ const chip = (active) =>
     active ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:text-brand-700'
   }`;
 
-export default function Marketplace() {
+// guest: opened from the public /marketplace page. Everything can be browsed,
+// but placing an order asks the visitor to register as a buyer first.
+export default function Marketplace({ guest = false }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { species } = useSpeciesList();
@@ -44,12 +46,12 @@ export default function Marketplace() {
   useEffect(() => {
     setLoading(true);
     const params = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
-    marketplaceApi
+    (guest ? publicMarketplaceApi : marketplaceApi)
       .list(params)
       .then(setProducts)
       .catch((err) => toast.error(apiErrorMessage(err, 'Failed to load products')))
       .finally(() => setLoading(false));
-  }, [filters]);
+  }, [filters, guest]);
 
   const set = (key, value) => setFilters((f) => ({ ...f, [key]: value }));
 
@@ -58,8 +60,8 @@ export default function Marketplace() {
     setOrder({
       quantityKg: String(p.minOrderKg || 1),
       fulfillment: 'pickup',
-      deliveryAddress: user.address || '',
-      contactNo: user.phone || '',
+      deliveryAddress: user?.address || '',
+      contactNo: user?.phone || '',
       preferredDate: '',
       notes: '',
     });
@@ -68,8 +70,20 @@ export default function Marketplace() {
   const qty = Number(order?.quantityKg) || 0;
   const total = selected ? qty * selected.pricePerKg : 0;
 
+  const askToRegister = async () => {
+    const choice = await choose(
+      user
+        ? 'Only buyer accounts can place orders. Register a separate buyer account to order fish from local fishponds.'
+        : 'You need to register as a buyer first before you can place an order. It is free and only takes a minute.',
+      { title: 'Register as a buyer', icon: 'info', confirmText: 'Register as Buyer', denyText: user ? undefined : 'Sign In', cancelText: 'Keep browsing' }
+    );
+    if (choice === 'confirm') navigate('/marketplace/register');
+    else if (choice === 'deny') navigate('/login');
+  };
+
   const placeOrder = async (e) => {
     e.preventDefault();
+    if (guest) return askToRegister();
     if (selected.minOrderKg && qty < selected.minOrderKg) return toast.error(`The minimum order is ${kilos(selected.minOrderKg)}`);
     if (qty > selected.availableKg) return toast.error(`Only ${kilos(selected.availableKg)} is available`);
     setPlacing(true);
@@ -244,7 +258,7 @@ export default function Marketplace() {
                 <Button type="button" variant="secondary" onClick={() => setSelected(null)}>
                   Cancel
                 </Button>
-                <Button type="submit" icon="cart" loading={placing}>
+                <Button type={guest ? 'button' : 'submit'} onClick={guest ? askToRegister : undefined} icon="cart" loading={placing}>
                   Place Order
                 </Button>
               </div>

@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import LanguageProvider from './i18n/LanguageProvider';
 import ProtectedRoute from './auth/ProtectedRoute';
@@ -12,6 +12,7 @@ import VerifyEmailPage from './pages/auth/VerifyEmailPage';
 import ChangePasswordRequired from './pages/auth/ChangePasswordRequired';
 import NotFound from './pages/NotFound';
 import VerifyPage from './pages/VerifyPage';
+import PublicMarketplace from './pages/PublicMarketplace';
 
 import OwnerDashboard from './pages/owner/OwnerDashboard';
 import FishpondList from './pages/owner/FishpondList';
@@ -50,12 +51,20 @@ import SpeciesManagement from './pages/admin/SpeciesManagement';
 import SystemSettingsPage from './pages/admin/SystemSettingsPage';
 import ActivityLogs from './pages/admin/ActivityLogs';
 import DataExport from './pages/admin/DataExport';
+import Inspections from './pages/admin/Inspections';
 
 function Home() {
   const { user, loading } = useAuth();
   if (loading) return null;
   if (user) return <Navigate to={ROLE_HOME[user.role]} replace />;
   return <LandingPage />;
+}
+
+// Buyer sign-up moved to the marketplace; keep old /register?type=buyer links working.
+function OwnerRegister() {
+  const [params] = useSearchParams();
+  if (params.get('type') === 'buyer') return <Navigate to="/marketplace/register" replace />;
+  return <RegisterPage />;
 }
 
 export default function App() {
@@ -65,7 +74,9 @@ export default function App() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/register" element={<OwnerRegister />} />
+          <Route path="/marketplace" element={<PublicMarketplace />} />
+          <Route path="/marketplace/register" element={<RegisterPage buyer />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/verify/:code" element={<VerifyPage />} />
           <Route element={<ProtectedRoute />}>
@@ -126,6 +137,7 @@ export default function App() {
             <Route path="/admin" element={<DashboardLayout />}>
               <Route path="dashboard" element={<AdminDashboard />} />
               <Route path="users" element={<UserManagement />} />
+              <Route path="inspections" element={<Inspections />} />
               <Route path="species" element={<SpeciesManagement />} />
               <Route path="settings" element={<SystemSettingsPage />} />
               <Route path="activity-logs" element={<ActivityLogs />} />

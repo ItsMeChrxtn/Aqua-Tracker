@@ -25,6 +25,7 @@ const productRoutes = require('./routes/productRoutes');
 const marketplaceRoutes = require('./routes/marketplaceRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const publicRoutes = require('./routes/publicRoutes');
+const inspectionRoutes = require('./routes/inspectionRoutes');
 
 const app = express();
 
@@ -61,6 +62,7 @@ app.use('/api/fisherfolk', fisherfolkRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/marketplace', marketplaceRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/inspections', inspectionRoutes);
 // Mounted before the catch-all /api routers below, which require a login for
 // everything that passes through them; /api/settings/public must stay open.
 app.use('/api/settings', settingsRoutes);
