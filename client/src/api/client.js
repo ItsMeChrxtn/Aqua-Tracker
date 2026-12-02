@@ -77,7 +77,9 @@ client.interceptors.response.use(
     if (error.config?.tracked) {
       finishLoading({ type: 'error', message: apiErrorMessage(error) });
     }
-    if (error.response?.status === 401) {
+    // Only a signed-in session that expired goes back to Sign In; a visitor
+    // on a public page (no token sent) stays where they are.
+    if (error.response?.status === 401 && error.config?.headers?.Authorization) {
       localStorage.removeItem('aquatrack_token');
       localStorage.removeItem('aquatrack_user');
       if (!window.location.pathname.startsWith('/login')) {

@@ -9,13 +9,16 @@ import SpeciesFilterSelect from '../charts/SpeciesFilterSelect';
 import LineTrendChart from '../charts/LineTrendChart';
 import { FISHPOND_BARANGAYS } from '../../utils/barangays';
 import { READINESS_LABEL } from '../../utils/format';
+import IconButton from '../ui/IconButton';
+import CycleRecordsModal from '../monitoring/CycleRecordsModal';
 
 /**
  * Shared shell for the four municipal-wide monitoring overview pages
  * (Production / Mortality / Growth / Harvest). Each active production cycle
  * across the municipality is one row; barangay + species filters narrow it.
  */
-export default function AgriOverviewPage({ title, description, columns, chart }) {
+export default function AgriOverviewPage({ title, description, columns, chart, inspect }) {
+  const [inspecting, setInspecting] = useState(null);
   const { species } = useSpeciesList();
   const [barangay, setBarangay] = useState('');
   const [speciesId, setSpeciesId] = useState('');
@@ -91,11 +94,29 @@ export default function AgriOverviewPage({ title, description, columns, chart })
           )}
           <Card title={`Active Production Cycles (${cycles.length})`} padded={false}>
             <div className="p-2">
-              <DataTable columns={columns} rows={cycles} keyField="cycleId" searchable="Search fishpond, owner, species…" emptyMessage="No active production cycles match this filter." />
+              <DataTable
+                columns={
+                  inspect
+                    ? [
+                        ...columns,
+                        {
+                          key: 'inspect',
+                          header: '',
+                          render: (r) => <IconButton icon="eye" label={inspect.label || 'Inspect records'} tone="brand" onClick={() => setInspecting(r)} />,
+                        },
+                      ]
+                    : columns
+                }
+                rows={cycles}
+                keyField="cycleId"
+                searchable="Search fishpond, owner, species…"
+                emptyMessage="No active production cycles match this filter."
+              />
             </div>
           </Card>
         </>
       )}
+      {inspect && <CycleRecordsModal row={inspecting} onClose={() => setInspecting(null)} only={inspect.only} />}
     </div>
   );
 }

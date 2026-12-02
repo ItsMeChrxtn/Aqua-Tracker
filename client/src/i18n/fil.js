@@ -26,6 +26,7 @@ const FIL = {
   Marketplace: 'Pamilihan',
   'Shop Fish': 'Bumili ng Isda',
   'My Orders': 'Aking mga Order',
+  Production: 'Produksyon',
   Logout: 'Mag-logout',
   'Aquaculture Monitoring System': 'Sistema sa Pagsubaybay ng Palaisdaan',
 

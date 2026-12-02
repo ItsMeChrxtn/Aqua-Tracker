@@ -3,6 +3,7 @@ const Order = require('../models/Order');
 const Fishpond = require('../models/Fishpond');
 const ProductionCycle = require('../models/ProductionCycle');
 const Species = require('../models/Species');
+const HarvestRecord = require('../models/HarvestRecord');
 const User = require('../models/User');
 const asyncHandler = require('../utils/asyncHandler');
 const { ApiError } = require('../middleware/errorHandler');
@@ -15,6 +16,7 @@ const POPULATE = [
   { path: 'species', select: 'name waterType' },
   { path: 'fishpond', select: 'name barangay address' },
   { path: 'cycle', select: 'batchName cycleNumber status' },
+  { path: 'harvestRecord', select: 'date actualWeightKg batchNumber' },
 ];
 
 function toNumber(value, label, { min = 0, required = false } = {}) {
@@ -32,8 +34,20 @@ async function readProductBody(req, existing) {
   const body = req.body;
   const data = {};
 
-  const fishpondId = body.fishpondId || existing?.fishpond?._id || existing?.fishpond;
-  const cycleId = body.cycleId || existing?.cycle?._id || existing?.cycle;
+  // Picking a harvest record fills in the fishpond, cycle and species.
+  let harvest = null;
+  if (body.harvestRecordId) {
+    harvest = await HarvestRecord.findById(body.harvestRecordId).populate('fishpond', 'owner').populate('cycle', 'species');
+    if (!harvest || !harvest.fishpond?.owner?.equals(req.user._id)) throw new ApiError(400, 'Choose one of your harvest records');
+    const taken = await Product.findOne({ harvestRecord: harvest._id, _id: { $ne: existing?._id } }).select('name');
+    if (taken) throw new ApiError(400, `That harvest is already listed as "${taken.name}"`);
+    data.harvestRecord = harvest._id;
+  } else if (body.harvestRecordId === '' && existing) {
+    data.harvestRecord = undefined;
+  }
+
+  const fishpondId = harvest ? harvest.fishpond._id : body.fishpondId || existing?.fishpond?._id || existing?.fishpond;
+  const cycleId = harvest ? harvest.cycle._id : body.cycleId || existing?.cycle?._id || existing?.cycle;
   if (!fishpondId || !cycleId) throw new ApiError(400, 'Fishpond and production cycle are required');
   const fishpond = await Fishpond.findOne({ _id: fishpondId, owner: req.user._id, status: 'approved' });
   if (!fishpond) throw new ApiError(400, 'Choose one of your approved fishponds');
@@ -42,7 +56,7 @@ async function readProductBody(req, existing) {
   data.fishpond = fishpond._id;
   data.cycle = cycle._id;
 
-  const speciesId = body.speciesId || existing?.species?._id || existing?.species || cycle.species;
+  const speciesId = (harvest && (harvest.species || harvest.cycle.species)) || body.speciesId || existing?.species?._id || existing?.species || cycle.species;
   if (!(await Species.exists({ _id: speciesId }))) throw new ApiError(400, 'Species not found');
   data.species = speciesId;
 

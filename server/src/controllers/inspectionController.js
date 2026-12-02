@@ -59,6 +59,13 @@ const getInspection = asyncHandler(async (req, res) => {
   res.json({ success: true, inspection, fisherfolk });
 });
 
+function readArea(value) {
+  if (value === undefined || value === null || value === '') return undefined;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) throw new ApiError(400, 'Fishpond area must be a number of hectares, zero or more');
+  return Math.round(n * 10000) / 10000;
+}
+
 // PUT /api/inspections/:id/order-of-payment — the admin fills in the amounts due
 const saveOrderOfPayment = asyncHandler(async (req, res) => {
   const inspection = await Inspection.findById(req.params.id).populate('fishpond', 'name');
@@ -79,6 +86,7 @@ const saveOrderOfPayment = asyncHandler(async (req, res) => {
   inspection.orderOfPayment = {
     name: name.slice(0, 120),
     address: String(body.address || '').trim().slice(0, 200),
+    areaHectares: readArea(body.areaHectares),
     date,
     fees,
     totalAmount,

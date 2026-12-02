@@ -105,5 +105,5 @@ The app runs at `http://localhost:5173` and proxies `/api` and `/uploads` reques
 
 - The database starts empty by design — there is no seed/demo data. Species, users beyond the first admin, and all production data are entered through the UI as described above.
 - Harvest estimates use a deterministic formula (`remaining fish × latest average weight`) compared against each species' recommended harvest weight — no AI/ML, per the system's documented scope.
-- File uploads (fishpond photos) are stored on local disk under `server/uploads/` and served at `/uploads/...`.
+- File uploads (fishpond, product and applicant photos, MOA/SPA documents) are stored in MongoDB (`StoredFile` collection) and served at `/uploads/<name>`, so they survive redeploys on hosts with a temporary disk. Files saved under `server/uploads/` before this change are still served from disk.
 - "Data Export / Backup" (Admin) is a manual JSON download of core collections — there is no automated backup infrastructure, matching the system's documented limitations.

@@ -181,7 +181,6 @@ export default function UserManagement() {
           <Field label="Role" required>
             <Select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
               <option value="agriculture_staff">Agriculture Office Staff</option>
-              <option value="admin">Administrator</option>
               <option value="fishpond_owner">Fishpond Owner</option>
               <option value="buyer">Buyer</option>
             </Select>

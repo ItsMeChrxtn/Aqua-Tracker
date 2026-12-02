@@ -19,6 +19,7 @@ const inspectionSchema = new mongoose.Schema(
       name: { type: String, trim: true },
       address: { type: String, trim: true },
       date: { type: Date },
+      areaHectares: { type: Number, min: 0 }, // size of the fishpond, in hectares
       // License fee for the grant of fishery rights, in pesos
       fees: {
         fishpondOperation: { type: Number, min: 0, default: 0 }, // fishpond or oyster culture operation

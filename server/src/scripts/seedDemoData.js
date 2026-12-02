@@ -171,9 +171,9 @@ async function main() {
   }
 
   // --- Pond 1 / Batch 1: CLOSED cycle with full growth history + harvest + sales ---
-  let p1c1 = await ProductionCycle.findOne({ fishpond: pond1._id, batchName: 'Batch 1' });
+  let p1c1 = await ProductionCycle.findOne({ fishpond: pond1._id, cycleNumber: 1 });
   if (!p1c1) {
-    p1c1 = await ProductionCycle.create({ fishpond: pond1._id, species: species.Tilapia._id, batchName: 'Batch 1', stockingDate: d('2026-02-01'), initialCount: 1200, status: 'active' });
+    p1c1 = await ProductionCycle.create({ fishpond: pond1._id, species: species.Tilapia._id, cycleNumber: 1, batchName: 'Cycle #1', stockingDate: d('2026-02-01'), initialCount: 1200, status: 'active' });
     await log(owner, 'CREATE', 'ProductionCycle', p1c1._id, `Started cycle for ${pond1.name} (Tilapia)`);
     await StockingRecord.create({ cycle: p1c1._id, fishpond: pond1._id, date: d('2026-02-01'), quantity: 1200, source: 'Noveleta BFAR-accredited hatchery', recordedBy: owner._id });
 
@@ -206,9 +206,9 @@ async function main() {
   }
 
   // --- Pond 1 / Batch 2: ACTIVE cycle, nearing harvest weight ---
-  let p1c2 = await ProductionCycle.findOne({ fishpond: pond1._id, batchName: 'Batch 2' });
+  let p1c2 = await ProductionCycle.findOne({ fishpond: pond1._id, cycleNumber: 2 });
   if (!p1c2) {
-    p1c2 = await ProductionCycle.create({ fishpond: pond1._id, species: species.Tilapia._id, batchName: 'Batch 2', stockingDate: d('2026-06-20'), initialCount: 1000, status: 'active' });
+    p1c2 = await ProductionCycle.create({ fishpond: pond1._id, species: species.Tilapia._id, cycleNumber: 2, batchName: 'Cycle #2', stockingDate: d('2026-06-20'), initialCount: 1000, status: 'active' });
     await log(owner, 'CREATE', 'ProductionCycle', p1c2._id, `Started cycle for ${pond1.name} (Tilapia)`);
     await StockingRecord.create({ cycle: p1c2._id, fishpond: pond1._id, date: d('2026-06-20'), quantity: 1000, source: 'Noveleta BFAR-accredited hatchery', recordedBy: owner._id });
 
@@ -225,9 +225,9 @@ async function main() {
   }
 
   // --- Pond 2 / Batch 1: ACTIVE cycle, early growth stage ---
-  let p2c1 = await ProductionCycle.findOne({ fishpond: pond2._id, batchName: 'Batch 1' });
+  let p2c1 = await ProductionCycle.findOne({ fishpond: pond2._id, cycleNumber: 1 });
   if (!p2c1) {
-    p2c1 = await ProductionCycle.create({ fishpond: pond2._id, species: species['Bangus (Milkfish)']._id, batchName: 'Batch 1', stockingDate: d('2026-07-05'), initialCount: 800, status: 'active' });
+    p2c1 = await ProductionCycle.create({ fishpond: pond2._id, species: species['Bangus (Milkfish)']._id, cycleNumber: 1, batchName: 'Cycle #1', stockingDate: d('2026-07-05'), initialCount: 800, status: 'active' });
     await log(owner, 'CREATE', 'ProductionCycle', p2c1._id, `Started cycle for ${pond2.name} (Bangus)`);
     await StockingRecord.create({ cycle: p2c1._id, fishpond: pond2._id, date: d('2026-07-05'), quantity: 800, source: 'Cavite Bangus Fry Suppliers Coop', recordedBy: owner._id });
 

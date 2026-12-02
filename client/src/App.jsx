@@ -19,7 +19,6 @@ import FishpondList from './pages/owner/FishpondList';
 import RegisterFishpond from './pages/owner/RegisterFishpond';
 import FishpondDetail from './pages/owner/FishpondDetail';
 import FeedingRecords from './pages/owner/FeedingRecords';
-import WaterQuality from './pages/owner/WaterQuality';
 import Expenses from './pages/owner/Expenses';
 import SurvivalMonitoring from './pages/owner/SurvivalMonitoring';
 import HarvestEstimation from './pages/owner/HarvestEstimation';
@@ -95,7 +94,7 @@ export default function App() {
               {/* Stocking records now live on each fishpond's page. */}
               <Route path="monitoring/stocking" element={<Navigate to="/owner/fishponds" replace />} />
               <Route path="monitoring/feeding" element={<FeedingRecords />} />
-              <Route path="monitoring/water-quality" element={<WaterQuality />} />
+              <Route path="monitoring/water-quality" element={<Navigate to="/owner/dashboard" replace />} />
               <Route path="monitoring/mortality" element={<Navigate to="/owner/monitoring/survival?add=mortality" replace />} />
               <Route path="monitoring/growth" element={<Navigate to="/owner/monitoring/survival?add=growth" replace />} />
               <Route path="monitoring/survival" element={<SurvivalMonitoring />} />
@@ -142,6 +141,14 @@ export default function App() {
               <Route path="settings" element={<SystemSettingsPage />} />
               <Route path="activity-logs" element={<ActivityLogs />} />
               <Route path="backup" element={<DataExport />} />
+              <Route path="owners" element={<FishpondOwners />} />
+              <Route path="fisherfolk" element={<FisherfolkApplications />} />
+              <Route path="registered-list" element={<RegisteredList />} />
+              <Route path="monitoring/production" element={<ProductionOverview />} />
+              <Route path="monitoring/mortality" element={<MortalityOverview />} />
+              <Route path="monitoring/growth" element={<GrowthOverview />} />
+              <Route path="monitoring/harvest" element={<HarvestOverview />} />
+              <Route path="reports" element={<AgriReports />} />
             </Route>
           </Route>
 

@@ -7,6 +7,8 @@ import Icon from '../ui/Icon';
 import FishpondPhoto from '../ui/FishpondPhoto';
 import { formatArea, formatDate, formatDateTime, formatNumber, STATUS_BADGE_CLASS, WATER_TYPE_LABEL } from '../../utils/format';
 import { harvestMonthsLabel } from '../../utils/dates';
+import { cycleName } from '../../utils/cycleLabels';
+import BatchBreakdown from './BatchBreakdown';
 
 function InfoRow({ label, children }) {
   return (
@@ -43,14 +45,14 @@ export default function BatchDetailsModal({ cycle, fishpond, onClose }) {
   const sum = analytics?.summary;
 
   return (
-    <Modal open={!!cycle} onClose={onClose} title="Batch Details" width="max-w-3xl">
+    <Modal open={!!cycle} onClose={onClose} title="Cycle Details" width="max-w-3xl">
       {cycle && (
         <div className="space-y-4">
           <div className="grid gap-4 rounded-xl bg-brand-50/50 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
             <FishpondPhoto src={fishpond?.imageUrl} alt={fishpond?.name} className="h-48 w-full rounded-xl sm:h-full" />
             <div className="divide-y divide-slate-100">
-              <InfoRow label="Batch No.">
-                <Badge className="bg-brand-100 text-brand-700">{cycle.batchName || '—'}</Badge>
+              <InfoRow label="Cycle">
+                <Badge className="bg-brand-100 text-brand-700">{cycleName(cycle)}</Badge>
               </InfoRow>
               <InfoRow label="Species">
                 {cycle.species?.name}
@@ -98,6 +100,15 @@ export default function BatchDetailsModal({ cycle, fishpond, onClose }) {
               </div>
             </div>
           </div>
+
+          {estimate?.batches?.length > 0 && (
+            <div className="rounded-xl border border-slate-200 p-4">
+              <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <Icon name="fish" className="h-4 w-4 text-brand-600" /> Fish in this Cycle
+              </p>
+              <BatchBreakdown batches={estimate.batches} cycleSpecies={cycle.species} />
+            </div>
+          )}
 
           {sum && (
             <div className="rounded-xl border border-slate-200 p-4">

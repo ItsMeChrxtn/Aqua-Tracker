@@ -1,19 +1,7 @@
 const multer = require('multer');
 const path = require('path');
-const fs = require('fs');
 const { ApiError } = require('./errorHandler');
-
-const uploadsDir = path.join(__dirname, '..', '..', 'uploads');
-if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadsDir),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    cb(null, `${unique}${ext}`);
-  },
-});
+const StoredFile = require('../models/StoredFile');
 
 const IMAGE_TYPES = /^image\/(png|jpe?g|webp|gif)$/i;
 // MOA / SPA may be a photo of the paper or the document file itself.
@@ -29,10 +17,33 @@ const fileFilter = (req, file, cb) => {
   return cb(new ApiError(400, 'Only image files (png, jpg, webp, gif) are allowed'));
 };
 
-const upload = multer({
-  storage,
+const parser = multer({
+  storage: multer.memoryStorage(),
   fileFilter,
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
 });
 
-module.exports = upload;
+// Saves each uploaded file to the database and sets `file.filename`, so
+// controllers keep storing "/uploads/<filename>" as before.
+async function persist(req, res, next) {
+  try {
+    const files = req.file ? [req.file] : Array.isArray(req.files) ? req.files : Object.values(req.files || {}).flat();
+    for (const file of files) {
+      const ext = path.extname(file.originalname || '').toLowerCase().slice(0, 10);
+      const name = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+      await StoredFile.create({ name, contentType: file.mimetype, size: file.size, originalName: file.originalname, data: file.buffer });
+      file.filename = name;
+      file.buffer = undefined;
+    }
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Same API as a multer instance; each returns [parse, save] middleware.
+module.exports = {
+  single: (field) => [parser.single(field), persist],
+  fields: (fields) => [parser.fields(fields), persist],
+  array: (field, max) => [parser.array(field, max), persist],
+};

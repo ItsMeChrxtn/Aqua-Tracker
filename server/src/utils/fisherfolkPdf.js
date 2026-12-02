@@ -1,12 +1,10 @@
-const path = require('path');
-const fs = require('fs');
 const PDFDocument = require('pdfkit');
+const { readUpload } = require('./storedFiles');
 
 // Printable copy of a fisherfolk application laid out like the paper
 // "Application for Municipal Fisherfolk Registration" form, so it can be
 // signed, thumbmarked and verified by the barangay.
 
-const uploadsDir = path.join(__dirname, '..', '..', 'uploads');
 const BLUE = '#1d9bd7';
 const INK = '#111827';
 const MUTED = '#4b5563';
@@ -46,14 +44,15 @@ function ageOf(birthDate) {
 
 const val = (v) => (v === undefined || v === null ? '' : String(v));
 
-function localImage(url) {
+// PDFKit only embeds PNG and JPEG photos.
+async function loadPhoto(url) {
   if (!url || !/\.(png|jpe?g)$/i.test(url)) return null;
-  const file = path.join(uploadsDir, path.basename(url));
-  return fs.existsSync(file) ? file : null;
+  return readUpload(url);
 }
 
 // `qr` ({ png, url }) adds a "scan to verify" block for approved registrations.
-function writeApplicationPdf(app, stream, { qr } = {}) {
+// `photo` is the applicant's photo (Buffer) from loadPhoto().
+function writeApplicationPdf(app, stream, { qr, photo } = {}) {
   const doc = new PDFDocument({ size: 'A4', margin: M });
   doc.pipe(stream);
   doc.lineWidth(0.8).strokeColor(INK);
@@ -93,7 +92,6 @@ function writeApplicationPdf(app, stream, { qr } = {}) {
 
   const photoX = M + headW;
   box(photoX, y, photoW, 108);
-  const photo = localImage(app.photoUrl);
   if (photo) {
     try {
       doc.image(photo, photoX + 4, y + 4, { fit: [photoW - 8, 100], align: 'center', valign: 'center' });
@@ -369,4 +367,4 @@ function writeApplicationPdf(app, stream, { qr } = {}) {
   doc.end();
 }
 
-module.exports = { writeApplicationPdf };
+module.exports = { writeApplicationPdf, loadPhoto };

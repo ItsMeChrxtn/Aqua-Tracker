@@ -8,6 +8,7 @@ import StatCard from '../../components/ui/StatCard';
 import Spinner from '../../components/ui/Spinner';
 import EmptyState from '../../components/ui/EmptyState';
 import Icon from '../../components/ui/Icon';
+import FollowUpCard from '../../components/agri/FollowUpCard';
 import LineTrendChart from '../../components/charts/LineTrendChart';
 import SpeciesPieChart from '../../components/charts/SpeciesPieChart';
 import { formatDateTime, formatNumber, ROLE_LABEL } from '../../utils/format';
@@ -64,6 +65,8 @@ export default function AdminDashboard() {
         <StatCard label="Active Production Cycles" value={formatNumber(summary.activeCyclesCount)} icon="growth" tone="emerald" />
         <StatCard label="Total Sales Revenue" value={`₱${formatNumber(summary.totalSalesRevenue, 2)}`} icon="report" tone="rose" />
       </div>
+
+      <FollowUpCard />
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Card title="Estimated Harvest per Month (System-wide, kg)">

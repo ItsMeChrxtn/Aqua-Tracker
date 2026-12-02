@@ -16,6 +16,7 @@ export default function GrowthOverview() {
       title="Growth Overview"
       description="Latest average weight sample per active production cycle, municipality-wide."
       columns={columns}
+      inspect={{ label: 'View growth records', only: ['growth'] }}
       chart={{ key: 'averageWeight', label: 'Average Weight (g)', valueFormatter: (v) => `${v} g` }}
     />
   );

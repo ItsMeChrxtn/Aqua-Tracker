@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import toast from '../../utils/notify';
 import { cycleApi, harvestApi } from '../../api/fishponds';
 import { reportApi } from '../../api/misc';
@@ -20,6 +21,10 @@ import LineTrendChart from '../../components/charts/LineTrendChart';
 import CycleAnalyticsPanel from '../../components/monitoring/CycleAnalyticsPanel';
 import { formatDate, formatNumber, READINESS_LABEL, READINESS_BADGE_CLASS } from '../../utils/format';
 import { localTodayISO } from '../../utils/dates';
+import { cycleName, batchName } from '../../utils/cycleLabels';
+import BatchBreakdown from '../../components/monitoring/BatchBreakdown';
+
+const EMPTY_HARVEST = { date: localTodayISO(), batchNumber: '', actualWeightKg: '', partial: false, notes: '' };
 
 const READINESS_COPY = {
   growing: 'Fish are still growing toward the recommended harvest weight. Keep monitoring!',
@@ -38,8 +43,9 @@ export default function HarvestEstimation() {
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(false);
   const [harvestModalOpen, setHarvestModalOpen] = useState(false);
-  const [harvestForm, setHarvestForm] = useState({ date: localTodayISO(), actualQuantity: '', notes: '' });
+  const [harvestForm, setHarvestForm] = useState(EMPTY_HARVEST);
   const [saving, setSaving] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!fishpondId && fishponds.length > 0) setFishpondId(fishponds[0]._id);
@@ -95,17 +101,38 @@ export default function HarvestEstimation() {
     }
   };
 
+  // Batches that still have fish; the most advanced one is picked first.
+  const harvestable = (estimate?.batches || []).filter((b) => b.currentCount > 0);
+  const openHarvest = () => {
+    const order = ['ready_for_harvest', 'near_harvest', 'growing'];
+    const first = [...harvestable].sort((a, b) => order.indexOf(a.readinessStatus) - order.indexOf(b.readinessStatus))[0];
+    setHarvestForm({ ...EMPTY_HARVEST, date: localTodayISO(), batchNumber: first ? String(first.batchNumber) : '' });
+    setHarvestModalOpen(true);
+  };
+  const harvestBatch = harvestable.find((b) => String(b.batchNumber) === String(harvestForm.batchNumber));
+
   const submitHarvest = async (e) => {
     e.preventDefault();
+    if (!harvestBatch) return toast.error('Choose which fish (batch) you harvested.');
+    if (!(Number(harvestForm.actualWeightKg) > 0)) return toast.error('Enter the kilos harvested.');
     setSaving(true);
     try {
-      const res = await harvestApi.logHarvest(cycleId, { ...harvestForm, actualQuantity: Number(harvestForm.actualQuantity) });
-      toast.success(res.closed ? 'All remaining fish harvested — this batch is now closed.' : `Harvest logged. ${formatNumber(res.remaining)} fish remain in this batch.`);
+      const res = await harvestApi.logHarvest(cycleId, {
+        date: harvestForm.date,
+        batchNumber: harvestBatch.batchNumber,
+        actualWeightKg: Number(harvestForm.actualWeightKg),
+        partial: harvestForm.partial,
+        notes: harvestForm.notes,
+      });
+      toast.success(
+        res.closed
+          ? `${formatNumber(res.harvest.actualWeightKg, 2)} kg harvested — the cycle is now closed. List it for buyers in Product Management.`
+          : `${formatNumber(res.harvest.actualWeightKg, 2)} kg harvested. List it for buyers in Product Management.`
+      );
       setHarvestModalOpen(false);
-      setHarvestForm({ date: localTodayISO(), actualQuantity: '', notes: '' });
-      const list = await cycleApi.listForFishpond(fishpondId, { status: 'active' });
-      setCycles(list);
-      setCycleId(list.some((c) => c._id === cycleId) ? cycleId : list[0]?._id || '');
+      setHarvestForm(EMPTY_HARVEST);
+      // The harvest goes to Product Management, already picked in "Add Product".
+      navigate(`/owner/products?harvest=${res.harvest._id}`);
     } catch (err) {
       toast.error(apiErrorMessage(err, 'Failed to log harvest'));
     } finally {
@@ -134,7 +161,7 @@ export default function HarvestEstimation() {
           <Select value={cycleId} onChange={(e) => setCycleId(e.target.value)} className="w-48">
             {cycles.length === 0 && <option value="">No active batch</option>}
             {cycles.map((c) => (
-              <option key={c._id} value={c._id}>{c.batchName || c._id.slice(-6)} — {c.species?.name}</option>
+              <option key={c._id} value={c._id}>{cycleName(c)} — {c.species?.name}</option>
             ))}
           </Select>
           <ExportMenu onExport={exportReport} loading={exporting} subject={`the report for ${fishponds.find((f) => f._id === fishpondId)?.name || 'this fishpond'}`} />
@@ -176,11 +203,17 @@ export default function HarvestEstimation() {
                   Recommended: {estimate.recommendedHarvestWeightMin}–{estimate.recommendedHarvestWeightMax} g · Current: {formatNumber(estimate.averageWeight)} g
                 </p>
                 {estimate.readinessStatus === 'ready_for_harvest' && (
-                  <Button size="sm" className="mt-1.5" onClick={() => setHarvestModalOpen(true)}>Log Harvest</Button>
+                  <Button size="sm" className="mt-1.5" onClick={openHarvest}>Log Harvest</Button>
                 )}
               </div>
             </Card>
           </div>
+
+          {estimate.batches?.length > 0 && (
+            <Card title="Fish in this Cycle" subtitle="A batch is added to the estimated harvest only after it has its own weight sample (growth record).">
+              <BatchBreakdown batches={estimate.batches} cycleSpecies={estimate.species} />
+            </Card>
+          )}
 
           <CycleAnalyticsPanel analytics={analytics} />
 
@@ -223,7 +256,7 @@ export default function HarvestEstimation() {
                   </div>
                 ))}
                 <p className="pt-1 text-xs italic text-slate-400">
-                  Estimate = Remaining Fish × Average Weight ({formatNumber(estimate.currentCount)} × {formatNumber(estimate.averageWeight)} g)
+                  Estimate = for each sampled batch, its remaining fish × its latest average weight. Batches with no weight sample yet are not counted.
                 </p>
               </dl>
             </Card>
@@ -236,38 +269,70 @@ export default function HarvestEstimation() {
           <Field label="Harvest Date" required>
             <Input type="date" required value={harvestForm.date} onChange={(e) => setHarvestForm({ ...harvestForm, date: e.target.value })} />
           </Field>
-          <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm">
-            <span className="text-slate-600">
-              Remaining fish: <b className="text-slate-900">{formatNumber(estimate?.currentCount)}</b>
-            </span>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() =>
-                setHarvestForm({
-                  ...harvestForm,
-                  actualQuantity: String(estimate?.currentCount || ''),
-                })
-              }
-            >
-              Harvest All
-            </Button>
-          </div>
-          <Field label="Actual Quantity Harvested" required hint="Only this many fish are removed from the batch.">
-            <Input type="number" min="1" max={estimate?.currentCount} step="1" required value={harvestForm.actualQuantity} onChange={(e) => setHarvestForm({ ...harvestForm, actualQuantity: e.target.value })} />
+          <Field label="Fish Harvested" required>
+            <Select required value={harvestForm.batchNumber} onChange={(e) => setHarvestForm({ ...harvestForm, batchNumber: e.target.value })}>
+              {harvestable.length === 0 && <option value="">No fish left in this cycle</option>}
+              {harvestable.map((b) => (
+                <option key={b.batchNumber} value={b.batchNumber}>
+                  {b.species?.name || estimate?.species?.name} — {batchName(b.batchNumber)} ({formatNumber(b.currentCount)} fish)
+                </option>
+              ))}
+            </Select>
           </Field>
+          {harvestBatch && (
+            <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm">
+              <span className="text-slate-600">Estimated harvest</span>
+              {harvestBatch.sampled ? (
+                <b className="text-slate-900">
+                  {formatNumber(harvestBatch.estimatedHarvestKg, 2)} kg
+                  <span className="ml-1 text-xs font-normal text-slate-500">
+                    ({formatNumber(harvestBatch.currentCount)} fish × {formatNumber(harvestBatch.averageWeight)} g)
+                  </span>
+                </b>
+              ) : (
+                <span className="text-xs text-slate-500">No weight sample yet</span>
+              )}
+            </div>
+          )}
+          <Field label="Actual Quantity Harvested (kg)" required hint="The total weight of the fish you harvested, in kilos.">
+            <Input
+              type="number"
+              min="0.01"
+              step="0.01"
+              inputMode="decimal"
+              required
+              value={harvestForm.actualWeightKg}
+              onChange={(e) => setHarvestForm({ ...harvestForm, actualWeightKg: e.target.value })}
+              placeholder="e.g. 15"
+            />
+          </Field>
+          <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+              checked={harvestForm.partial}
+              disabled={harvestBatch && !harvestBatch.sampled}
+              onChange={(e) => setHarvestForm({ ...harvestForm, partial: e.target.checked })}
+            />
+            <span>
+              Partial harvest — some fish are still in the pond
+              <span className="block text-xs text-slate-500">
+                {harvestBatch && !harvestBatch.sampled ? 'Needs a weight sample first, to tell how many fish were taken.' : 'Leave unchecked if you harvested the whole batch.'}
+              </span>
+            </span>
+          </label>
           <Field label="Notes">
             <Textarea value={harvestForm.notes} onChange={(e) => setHarvestForm({ ...harvestForm, notes: e.target.value })} />
           </Field>
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
-            {Number(harvestForm.actualQuantity) >= (estimate?.currentCount || 0) && harvestForm.actualQuantity
-              ? 'This harvests every remaining fish and closes this batch.'
-              : 'A partial harvest keeps this batch active with the rest of the fish.'}
+            {harvestForm.partial
+              ? 'A partial harvest keeps this batch active with the rest of the fish.'
+              : 'This harvests every remaining fish of this batch. The cycle closes once no fish are left.'}{' '}
+            The harvest will be ready to list in Product Management.
           </p>
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setHarvestModalOpen(false)}>Cancel</Button>
-            <Button type="submit" loading={saving}>Confirm Harvest</Button>
+            <Button type="submit" loading={saving} disabled={!harvestBatch}>Confirm Harvest</Button>
           </div>
         </form>
       </Modal>

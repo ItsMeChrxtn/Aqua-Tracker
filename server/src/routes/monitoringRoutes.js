@@ -1,5 +1,5 @@
 const express = require('express');
-const { protect } = require('../middleware/auth');
+const { protect, authorize } = require('../middleware/auth');
 const cycleController = require('../controllers/cycleController');
 const stocking = require('../controllers/stockingController');
 const growth = require('../controllers/growthController');
@@ -64,5 +64,6 @@ router.get('/fishponds/:fishpondId/expenses-records', expenses.listByFishpond);
 router.get('/cycles/:cycleId/harvest-estimate', harvest.getEstimate);
 router.post('/cycles/:cycleId/harvest', harvest.logHarvest);
 router.get('/fishponds/:fishpondId/harvest-history', harvest.getHistory);
+router.get('/harvest-records', authorize('fishpond_owner'), harvest.listMyHarvests);
 
 module.exports = router;

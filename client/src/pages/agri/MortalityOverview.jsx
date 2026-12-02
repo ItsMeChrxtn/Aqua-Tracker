@@ -25,6 +25,7 @@ export default function MortalityOverview() {
       title="Mortality Overview"
       description="Cumulative mortality per active production cycle, municipality-wide. 15%+ is flagged as high mortality."
       columns={columns}
+      inspect={{ label: 'View mortality records', only: ['mortality'] }}
       chart={{ key: 'mortalityPercent', label: 'Mortality %', valueFormatter: (v) => `${v}%` }}
     />
   );

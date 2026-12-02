@@ -1,5 +1,5 @@
 import { formatNumber } from '../../utils/format';
-import { FEE_ROWS, feeTotal, money, longDate } from '../../utils/orderOfPayment';
+import { FEE_ROWS, feeTotal, money, longDate, hectares } from '../../utils/orderOfPayment';
 
 // The paper "Order of Payment" of the Office of the Municipal Agriculturist,
 // Noveleta. `editable` turns the name/address/date/amount lines into inputs.
@@ -42,6 +42,25 @@ export default function OrderOfPayment({ value, onChange, editable = false }) {
           ) : (
             <span className="w-full border-b border-slate-400 px-1">{value.address}</span>
           )}
+        </label>
+        <label className="col-span-2 flex items-end gap-2">
+          <span className="shrink-0">Area of Fishpond:</span>
+          {editable ? (
+            <input
+              type="number"
+              min="0"
+              step="0.0001"
+              inputMode="decimal"
+              aria-label="Area of fishpond in hectares"
+              className={`${line} w-32 text-right`}
+              value={value.areaHectares ?? ''}
+              onChange={(e) => set('areaHectares', e.target.value)}
+              placeholder="0.00"
+            />
+          ) : (
+            <span className="w-32 border-b border-slate-400 px-1 text-right">{hectares(value.areaHectares)}</span>
+          )}
+          <span className="shrink-0">hectare(s)</span>
         </label>
       </div>
 

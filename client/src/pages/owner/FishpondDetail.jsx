@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import toast, { confirm } from '../../utils/notify';
 import { fishpondApi, cycleApi, stockingApi } from '../../api/fishponds';
-import { apiErrorMessage, assetUrl } from '../../api/client';
+import { apiErrorMessage } from '../../api/client';
+import FishpondPhoto from '../../components/ui/FishpondPhoto';
 import { useSpeciesList } from '../../hooks/useSpeciesList';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
@@ -19,6 +20,7 @@ import LocationPicker from '../../components/map/LocationPicker';
 import FishpondMap from '../../components/map/FishpondMap';
 import RecordFormModal from '../../components/monitoring/RecordFormModal';
 import { localTodayISO, nextDayISO, harvestMonthsLabel } from '../../utils/dates';
+import { cycleName, batchName } from '../../utils/cycleLabels';
 import { formatArea, formatCapacity, formatDate, formatNumber, STATUS_BADGE_CLASS, WATER_TYPE_LABEL } from '../../utils/format';
 
 // The number the server will give the next cycle (Cycle #1, #2, …).
@@ -26,7 +28,6 @@ function nextCycleNumber(cycles) {
   return Math.max(cycles.length, ...cycles.map((c) => c.cycleNumber || 0)) + 1;
 }
 
-const cycleName = (c) => c?.batchName || (c?.cycleNumber ? `Cycle #${c.cycleNumber}` : '—');
 
 const EMPTY_CYCLE = { speciesId: '', stockingDate: '', expectedHarvestDate: '', initialCount: '' };
 
@@ -218,7 +219,7 @@ export default function FishpondDetail() {
           >
             <DataTable
               columns={[
-                { key: 'batchName', header: 'Cycle', render: cycleName, value: (c) => c.cycleNumber || 0 },
+                { key: 'batchName', header: 'Cycle', render: (c) => cycleName(c), value: (c) => c.cycleNumber || 0 },
                 { key: 'stockingDate', header: 'Stocking Date', render: (c) => formatDate(c.stockingDate) },
                 { key: 'expectedHarvestDate', header: 'Est. Harvest', render: (c) => (c.expectedHarvestDate ? formatDate(c.expectedHarvestDate) : '—') },
                 { key: 'initialCount', header: 'Initial Count', render: (c) => formatNumber(c.initialCount) },
@@ -269,7 +270,7 @@ export default function FishpondDetail() {
                   header: 'Batch',
                   render: (r) => (
                     <div>
-                      <p>{r.batchNumber ? `Batch ${r.batchNumber}` : '—'}</p>
+                      <p>{batchName(r.batchNumber)}</p>
                       {r.cycle && <p className="text-[11px] text-slate-500">{cycleName(r.cycle)}</p>}
                     </div>
                   ),
@@ -306,7 +307,7 @@ export default function FishpondDetail() {
       <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Start New Production Cycle">
         <form onSubmit={submit} className="space-y-4">
           <p className="rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-700">
-            This will be <span className="font-semibold">Cycle #{nextCycleNumber(cycles)}</span> of {fishpond.name}. Its starting stock is saved as Batch 1 in the
+            This will be <span className="font-semibold">Cycle #{nextCycleNumber(cycles)}</span> of {fishpond.name}. Its starting stock is saved as the First batch in the
             Stocking Records.
           </p>
           <Field label="Species" required>
@@ -405,9 +406,7 @@ export default function FishpondDetail() {
 
       <Modal open={imageViewerOpen} onClose={() => setImageViewerOpen(false)} title="Fishpond Photo">
         {fishpond.imageUrl && (
-          <div className="flex justify-center">
-            <img src={assetUrl(fishpond.imageUrl)} alt={fishpond.name} className="max-h-96 max-w-full rounded-lg" />
-          </div>
+          <FishpondPhoto src={fishpond.imageUrl} alt={fishpond.name} fit="contain" className="h-96 w-full rounded-lg" />
         )}
       </Modal>
     </div>

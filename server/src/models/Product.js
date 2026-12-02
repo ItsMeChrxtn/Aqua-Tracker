@@ -12,6 +12,8 @@ const productSchema = new mongoose.Schema(
     // sales records of this cycle.
     cycle: { type: mongoose.Schema.Types.ObjectId, ref: 'ProductionCycle', required: true },
     species: { type: mongoose.Schema.Types.ObjectId, ref: 'Species', required: true },
+    // The harvest the kilos came from (optional for products made before this).
+    harvestRecord: { type: mongoose.Schema.Types.ObjectId, ref: 'HarvestRecord' },
     productType: { type: String, enum: PRODUCT_TYPES, default: 'fresh' },
     name: { type: String, required: true, trim: true },
     description: { type: String, trim: true },

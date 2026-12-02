@@ -31,7 +31,9 @@ function createRecordHandlers(Model, { targetType, pickFields, onCreated, prepar
     const dateFilter = buildDateFilter(req.query);
     if (dateFilter) filter.date = dateFilter;
 
-    const records = await Model.find(filter).sort({ date: 1 });
+    let query = Model.find(filter).sort({ date: 1 });
+    if (Model.schema.path('species')) query = query.populate('species', 'name waterType');
+    const records = await query;
     res.json({ success: true, records, cycle });
   });
 

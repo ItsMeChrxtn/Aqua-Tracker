@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import toast, { confirm } from '../../utils/notify';
 import { productApi } from '../../api/marketplace';
-import { cycleApi } from '../../api/fishponds';
+import { cycleApi, harvestRecordApi } from '../../api/fishponds';
 import { apiErrorMessage } from '../../api/client';
 import { useOwnerFishponds } from '../../hooks/useOwnerFishponds';
 import { useSpeciesList } from '../../hooks/useSpeciesList';
@@ -17,10 +17,12 @@ import Modal from '../../components/ui/Modal';
 import Spinner from '../../components/ui/Spinner';
 import FishpondPhoto from '../../components/ui/FishpondPhoto';
 import { Field, Input, Select, Textarea } from '../../components/ui/FormField';
-import { WATER_TYPE_LABEL } from '../../utils/format';
+import { WATER_TYPE_LABEL, formatDate } from '../../utils/format';
+import { cycleName, batchName } from '../../utils/cycleLabels';
 import { PRODUCT_TYPES, PRODUCT_TYPE_LABEL, peso, kilos } from '../../utils/marketplace';
 
 const EMPTY_FORM = {
+  harvestRecordId: '',
   fishpondId: '',
   cycleId: '',
   speciesId: '',
@@ -33,7 +35,9 @@ const EMPTY_FORM = {
   status: 'available',
 };
 
-const cycleName = (c) => c.batchName || (c.cycleNumber ? `Cycle #${c.cycleNumber}` : 'Cycle');
+// "Bangus (Milkfish) – Cycle #1", plus the batch when it is not the first.
+const harvestTitle = (h) =>
+  `${h.species?.name || 'Fish'} – ${h.cycle ? cycleName(h.cycle) : h.cycleLabel}${h.batchNumber > 1 ? ` · ${batchName(h.batchNumber)}` : ''}`;
 
 export default function ProductManagement() {
   const { fishponds, loading: loadingFishponds } = useOwnerFishponds();
@@ -45,6 +49,8 @@ export default function ProductManagement() {
   const [cycles, setCycles] = useState([]);
   const [image, setImage] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [harvests, setHarvests] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const load = () =>
     productApi
@@ -56,6 +62,31 @@ export default function ProductManagement() {
   useEffect(() => {
     load();
   }, []);
+
+  const loadHarvests = () =>
+    harvestRecordApi
+      .list()
+      .then((list) => {
+        setHarvests(list);
+        return list;
+      })
+      .catch(() => {
+        setHarvests([]);
+        return [];
+      });
+
+  // Coming from Log Harvest (?harvest=<id>): open "Add Product" with it picked.
+  useEffect(() => {
+    const id = searchParams.get('harvest');
+    if (!id || loadingFishponds) return;
+    setSearchParams({}, { replace: true });
+    loadHarvests().then((list) => {
+      const h = list.find((x) => x._id === id);
+      setImage(null);
+      setEditing({});
+      setForm(h && !h.product ? formFromHarvest({ ...EMPTY_FORM }, h) : { ...EMPTY_FORM, fishpondId: fishponds[0]?._id || '' });
+    });
+  }, [loadingFishponds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Cycles of the chosen fishpond; the newest one is picked for a new product.
   useEffect(() => {
@@ -74,10 +105,13 @@ export default function ProductManagement() {
     setForm({ ...EMPTY_FORM, fishpondId: fishponds[0]?._id || '' });
     setImage(null);
     setEditing({});
+    loadHarvests();
   };
 
   const openEdit = (p) => {
+    loadHarvests();
     setForm({
+      harvestRecordId: p.harvestRecord?._id || '',
       fishpondId: p.fishpond?._id || '',
       cycleId: p.cycle?._id || '',
       speciesId: p.species?._id || '',
@@ -92,6 +126,22 @@ export default function ProductManagement() {
     setImage(null);
     setEditing(p);
   };
+
+  // Picking a harvest fills in where the fish came from and the kilos for sale.
+  function formFromHarvest(f, h) {
+    return {
+      ...f,
+      harvestRecordId: h._id,
+      fishpondId: h.fishpond?._id || f.fishpondId,
+      cycleId: h.cycle?._id || f.cycleId,
+      speciesId: h.species?._id || f.speciesId,
+      availableKg: String(h.actualWeightKg),
+    };
+  }
+  const pickHarvest = (h) => setForm((f) => (f.harvestRecordId === h._id ? { ...f, harvestRecordId: '' } : formFromHarvest(f, h)));
+  const fromHarvest = Boolean(form.harvestRecordId);
+  // Harvests not listed yet (and, when editing, the one this product uses).
+  const pickableHarvests = (harvests || []).filter((h) => !h.product || h.product._id === editing?._id);
 
   const pickCycle = (cycleId) => {
     const cycle = cycles.find((c) => c._id === cycleId);
@@ -248,16 +298,58 @@ export default function ProductManagement() {
 
       <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?._id ? `Edit — ${editing.name}` : 'Add Product'} width="max-w-2xl">
         <form onSubmit={submit} className="space-y-4">
+          <div>
+            <p className="mb-1.5 text-sm font-semibold text-slate-800">Select Harvest Record</p>
+            {harvests === null ? (
+              <p className="text-xs text-slate-400">Loading harvests…</p>
+            ) : pickableHarvests.length === 0 ? (
+              <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                No harvest to list yet. Log a harvest in Harvest Estimation, or fill in the details below by hand.
+              </p>
+            ) : (
+              <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                {pickableHarvests.map((h) => {
+                  const active = form.harvestRecordId === h._id;
+                  return (
+                    <button
+                      type="button"
+                      key={h._id}
+                      onClick={() => pickHarvest(h)}
+                      aria-pressed={active}
+                      className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
+                        active ? 'border-brand-600 bg-brand-50 ring-1 ring-brand-600' : 'border-slate-200 bg-white hover:border-brand-300'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-slate-900">{harvestTitle(h)}</p>
+                        <p className="text-xs text-slate-500">
+                          {h.fishpond?.name} · Harvested: {formatDate(h.date)}
+                        </p>
+                        <span className="mt-1 inline-block rounded-full bg-leaf-50 px-2 py-0.5 text-[11px] font-semibold text-leaf-700">
+                          {h.product ? 'Listed in this product' : 'Available'}
+                        </span>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p className="text-[11px] text-slate-500">Harvested Quantity</p>
+                        <p className="font-display text-lg font-semibold text-slate-900">{kilos(h.actualWeightKg)}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {fromHarvest && <p className="mt-1 text-[11px] text-slate-500">Click the selected harvest again to fill in the details by hand instead.</p>}
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Fishpond" required>
-              <Select required value={form.fishpondId} onChange={(e) => setForm({ ...form, fishpondId: e.target.value, cycleId: '' })}>
+              <Select required disabled={fromHarvest} value={form.fishpondId} onChange={(e) => setForm({ ...form, fishpondId: e.target.value, cycleId: '' })}>
                 {fishponds.map((f) => (
                   <option key={f._id} value={f._id}>{f.name}</option>
                 ))}
               </Select>
             </Field>
             <Field label="Production Cycle" required hint={cycles.length === 0 && form.fishpondId ? 'Start a cycle in this fishpond first' : 'Where the fish came from'}>
-              <Select required value={form.cycleId} onChange={(e) => pickCycle(e.target.value)}>
+              <Select required disabled={fromHarvest} value={form.cycleId} onChange={(e) => pickCycle(e.target.value)}>
                 <option value="" disabled>Select cycle</option>
                 {cycles.map((c) => (
                   <option key={c._id} value={c._id}>
@@ -269,7 +361,7 @@ export default function ProductManagement() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Species" required>
-              <Select required value={form.speciesId} onChange={(e) => setForm({ ...form, speciesId: e.target.value })}>
+              <Select required disabled={fromHarvest} value={form.speciesId} onChange={(e) => setForm({ ...form, speciesId: e.target.value })}>
                 <option value="" disabled>Select species</option>
                 {species.map((s) => (
                   <option key={s._id} value={s._id}>
@@ -293,7 +385,7 @@ export default function ProductManagement() {
             <Field label="Price per kg (₱)" required>
               <Input type="number" min="0.01" step="0.01" required value={form.pricePerKg} onChange={(e) => setForm({ ...form, pricePerKg: e.target.value })} />
             </Field>
-            <Field label="Available (kg)" required hint="Goes down when you accept orders">
+            <Field label="Available (kg)" required hint={fromHarvest ? 'From the harvest; goes down when you accept orders' : 'Goes down when you accept orders'}>
               <Input type="number" min="0" step="0.01" required value={form.availableKg} onChange={(e) => setForm({ ...form, availableKg: e.target.value })} />
             </Field>
             <Field label="Minimum order (kg)">

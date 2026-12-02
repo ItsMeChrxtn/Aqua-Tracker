@@ -55,6 +55,7 @@ function orderDraft(inspection, fisherfolk) {
     return {
       name: saved.name || '',
       address: saved.address || '',
+      areaHectares: saved.areaHectares !== undefined && saved.areaHectares !== null ? String(saved.areaHectares) : '',
       date: toISODate(saved.date),
       signatory: saved.signatory || '',
       fees: Object.fromEntries(FEE_ROWS.map((r) => [r.key, saved.fees?.[r.key] ? String(saved.fees[r.key]) : ''])),
@@ -69,6 +70,8 @@ function orderDraft(inspection, fisherfolk) {
   return {
     name: (fisherfolk && fullName({ ...fisherfolk, salutation: '' })) || inspection.owner?.name || '',
     address,
+    // Prefilled from the registered area (stored in square meters).
+    areaHectares: fishpond.areaSize ? String(Math.round((fishpond.areaSize / 10000) * 10000) / 10000) : '',
     date: localTodayISO(),
     signatory: '',
     fees: Object.fromEntries(FEE_ROWS.map((r) => [r.key, ''])),

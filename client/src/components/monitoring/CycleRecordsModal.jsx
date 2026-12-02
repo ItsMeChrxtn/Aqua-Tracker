@@ -8,6 +8,20 @@ import ExportMenu from '../ui/ExportMenu';
 import DataTable from '../ui/DataTable';
 import Spinner from '../ui/Spinner';
 import { formatDate, formatNumber } from '../../utils/format';
+import { cycleName, batchName } from '../../utils/cycleLabels';
+
+// Which fish (species + batch) a mortality / growth record is for.
+const fishColumn = {
+  key: 'fish',
+  header: 'Fish',
+  render: (r) => (
+    <div>
+      <p>{r.species?.name || '—'}</p>
+      <p className="text-[11px] text-slate-500">{batchName(r.batchNumber)}</p>
+    </div>
+  ),
+  value: (r) => `${r.species?.name || ''} ${batchName(r.batchNumber)}`,
+};
 
 const SECTIONS = [
   {
@@ -15,7 +29,17 @@ const SECTIONS = [
     title: 'Stocking Records',
     api: stockingApi,
     columns: [
-      { key: 'quantity', header: 'Fingerlings', render: (r) => `${formatNumber(r.quantity)} pcs` },
+      {
+        key: 'batch',
+        header: 'Fish',
+        render: (r) => (
+          <div>
+            <p>{r.species?.name || '—'}</p>
+            <p className="text-[11px] text-slate-500">{batchName(r.batchNumber)}</p>
+          </div>
+        ),
+      },
+      { key: 'quantity', header: 'Fingerlings', render: (r) => (r.quantity ? `${formatNumber(r.quantity)} pcs` : 'Initial stock') },
       { key: 'source', header: 'Source / Supplier' },
     ],
   },
@@ -33,6 +57,7 @@ const SECTIONS = [
     title: 'Mortality Records',
     api: mortalityApi,
     columns: [
+      fishColumn,
       { key: 'quantity', header: 'Fish Lost', render: (r) => `${formatNumber(r.quantity)} pcs` },
       { key: 'cause', header: 'Cause / Observation' },
     ],
@@ -42,14 +67,18 @@ const SECTIONS = [
     title: 'Growth Records',
     api: growthApi,
     columns: [
+      fishColumn,
       { key: 'averageWeight', header: 'Avg. Weight', render: (r) => `${formatNumber(r.averageWeight)} g` },
       { key: 'sampleSize', header: 'Sample Size' },
     ],
   },
 ];
 
-// Every monitoring record logged for one production cycle (batch).
-export default function CycleRecordsModal({ row, onClose }) {
+// Monitoring records logged for one production cycle. `only` limits it to
+// some record types, e.g. ['mortality'] on the Mortality Overview.
+export default function CycleRecordsModal({ row, onClose, only }) {
+  const sections = only ? SECTIONS.filter((s) => only.includes(s.key)) : SECTIONS;
+  const cycleTitle = row ? (row.cycleNumber ? cycleName(row) : row.batchName) : '';
   const [records, setRecords] = useState(null);
   const [exporting, setExporting] = useState(false);
 
@@ -72,24 +101,24 @@ export default function CycleRecordsModal({ row, onClose }) {
   useEffect(() => {
     setRecords(null);
     if (!row) return;
-    Promise.all(SECTIONS.map((s) => s.api.listForCycle(row.cycleId))).then((lists) =>
-      setRecords(Object.fromEntries(SECTIONS.map((s, i) => [s.key, lists[i]])))
+    Promise.all(sections.map((s) => s.api.listForCycle(row.cycleId))).then((lists) =>
+      setRecords(Object.fromEntries(sections.map((s, i) => [s.key, lists[i]])))
     );
-  }, [row]);
+  }, [row]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!row) return null;
 
   return (
-    <Modal open={!!row} onClose={onClose} width="max-w-4xl" title={row ? `${row.fishpondName} — ${row.species}${row.batchName ? ` (${row.batchName})` : ''}` : ''}>
+    <Modal open={!!row} onClose={onClose} width="max-w-4xl" title={row ? `${row.fishpondName} — ${row.species}${cycleTitle ? ` (${cycleTitle})` : ''}` : ''}>
       {!records ? (
         <Spinner />
       ) : (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2">
-            <p className="text-xs text-slate-500">Export the stocking, mortality and growth monitoring records of this batch.</p>
-            <ExportMenu onExport={exportAs} loading={exporting} subject={`the records of ${row.fishpondName}${row.batchName ? ` (${row.batchName})` : ''}`} />
+            <p className="text-xs text-slate-500">Export the stocking, mortality and growth monitoring records of this cycle.</p>
+            <ExportMenu onExport={exportAs} loading={exporting} subject={`the records of ${row.fishpondName}${cycleTitle ? ` (${cycleTitle})` : ''}`} />
           </div>
-          {SECTIONS.map((s) => (
+          {sections.map((s) => (
             <section key={s.key}>
               <h4 className="mb-2 text-sm font-semibold text-slate-900">
                 {s.title} <span className="font-normal text-slate-400">({records[s.key].length})</span>
@@ -103,7 +132,7 @@ export default function CycleRecordsModal({ row, onClose }) {
                 rows={records[s.key]}
                 pageSize={5}
                 searchable={records[s.key].length > 5 ? 'Search…' : false}
-                emptyMessage={`No ${s.title.toLowerCase()} for this batch.`}
+                emptyMessage={`No ${s.title.toLowerCase()} for this cycle.`}
               />
             </section>
           ))}

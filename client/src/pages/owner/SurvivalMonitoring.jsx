@@ -17,7 +17,7 @@ import LineTrendChart from '../../components/charts/LineTrendChart';
 import SpeciesFilterSelect from '../../components/charts/SpeciesFilterSelect';
 import { formatDate, formatNumber } from '../../utils/format';
 import { bucketByWeek } from '../../utils/aggregate';
-import { fishLabel } from '../../utils/cycleLabels';
+import { recordFishLabel } from '../../utils/cycleLabels';
 
 const withUnit = (value, unit) => (value !== undefined && value !== null && value !== '' ? `${formatNumber(value)} ${unit}` : '—');
 
@@ -122,7 +122,7 @@ export default function SurvivalMonitoring() {
   const growthTrend = logs.map((l) => ({ x: formatDate(l.date), averageWeight: l.averageWeight }));
   const mortalityWeekly = bucketByWeek(mortality, 'quantity').map((p) => ({ x: formatDate(p.x), mortality: p.value }));
 
-  const fishColumn = { key: 'fish', header: 'Fish Name', render: (r) => (r.cycle ? fishLabel(r.cycle) : '—'), value: (r) => (r.cycle ? fishLabel(r.cycle) : '') };
+  const fishColumn = { key: 'fish', header: 'Fish Name', render: (r) => (r.cycle ? recordFishLabel(r) : '—'), value: (r) => (r.cycle ? recordFishLabel(r) : '') };
   const dateColumn = { key: 'date', header: 'Date', render: (r) => formatDate(r.date) };
 
   const mortalityColumns = [
@@ -139,7 +139,6 @@ export default function SurvivalMonitoring() {
     fishColumn,
     { key: 'sampleSize', header: 'Sample Size', render: (r) => withUnit(r.sampleSize, 'fish') },
     { key: 'averageWeight', header: 'Average Weight', render: (r) => withUnit(r.averageWeight, 'g') },
-    { key: 'averageLength', header: 'Average Length', render: (r) => withUnit(r.averageLength, 'cm') },
     { key: 'notes', header: 'Notes', render: (r) => r.notes || '—' },
     { key: 'actions', header: '', render: (r) => <IconButton icon="trash" label="Delete" tone="danger" onClick={() => removeRecord(growthApi, r._id)} /> },
   ];
@@ -220,6 +219,7 @@ export default function SurvivalMonitoring() {
         fields={MORTALITY_FIELDS}
         fishpondId={fishpondId}
         activeCycles={activeCycles}
+        perBatch
         onSaved={reload}
       />
       <RecordFormModal
@@ -230,6 +230,7 @@ export default function SurvivalMonitoring() {
         fields={GROWTH_FIELDS}
         fishpondId={fishpondId}
         activeCycles={activeCycles}
+        perBatch
         onSaved={reload}
       />
     </div>

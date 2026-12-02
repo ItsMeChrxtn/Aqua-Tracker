@@ -58,9 +58,10 @@ const createUser = asyncHandler(async (req, res) => {
   if (!name || !email || !role) {
     throw new ApiError(400, 'Name, email, and role are required');
   }
-  const validRoles = ['fishpond_owner', 'agriculture_staff', 'admin', 'buyer'];
+  // New Administrator accounts are not made here (see scripts/createAdmin.js).
+  const validRoles = ['fishpond_owner', 'agriculture_staff', 'buyer'];
   if (!validRoles.includes(role)) {
-    throw new ApiError(400, `Role must be one of: ${validRoles.join(', ')}`);
+    throw new ApiError(400, 'Role must be Agriculture Office Staff, Fishpond Owner or Buyer');
   }
 
   assertValidPhone(phone);

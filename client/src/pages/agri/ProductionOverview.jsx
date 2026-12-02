@@ -16,9 +16,10 @@ const columns = [
 export default function ProductionOverview() {
   return (
     <AgriOverviewPage
-      title="Production Overview"
+      title="Production"
       description="All active production cycles across the municipality."
       columns={columns}
+      inspect={{ label: 'Inspect records' }}
       chart={{ key: 'currentCount', label: 'Current Fish Count', valueFormatter: (v) => formatNumber(v) }}
     />
   );

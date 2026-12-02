@@ -6,9 +6,12 @@ export function useSpeciesList() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // The public endpoint works signed in or not, so the visitor marketplace
+    // no longer hits a login-only URL (whose 401 sent them to Sign In).
     speciesApi
-      .list({ activeOnly: 'true' })
+      .listActive()
       .then(setSpecies)
+      .catch(() => setSpecies([]))
       .finally(() => setLoading(false));
   }, []);
 

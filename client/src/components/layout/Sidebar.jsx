@@ -59,6 +59,8 @@ export default function Sidebar({ open, onClose }) {
           ))}
         </nav>
 
+        {/* Buyers log out from the account menu at the top right. */}
+        {user.role !== 'buyer' && (
         <div className="border-t border-slate-100 p-2.5">
           <button
             onClick={logout}
@@ -68,6 +70,7 @@ export default function Sidebar({ open, onClose }) {
             {t('Logout')}
           </button>
         </div>
+        )}
       </aside>
     </>
   );

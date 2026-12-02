@@ -14,7 +14,6 @@ export const NAV_CONFIG = {
       section: 'Monitoring',
       items: [
         { label: 'Feeding Records', to: '/owner/monitoring/feeding', icon: 'clipboard' },
-        { label: 'Water Quality', to: '/owner/monitoring/water-quality', icon: 'freshwater' },
         { label: 'Survival Monitoring', to: '/owner/monitoring/survival', icon: 'survival' },
       ],
     },
@@ -51,7 +50,7 @@ export const NAV_CONFIG = {
     {
       section: 'Monitoring',
       items: [
-        { label: 'Production Overview', to: '/agri/monitoring/production', icon: 'fish' },
+        { label: 'Production', to: '/agri/monitoring/production', icon: 'fish' },
         { label: 'Mortality Overview', to: '/agri/monitoring/mortality', icon: 'mortality' },
         { label: 'Growth Overview', to: '/agri/monitoring/growth', icon: 'growth' },
         { label: 'Harvest Overview', to: '/agri/monitoring/harvest', icon: 'harvest' },
@@ -59,17 +58,11 @@ export const NAV_CONFIG = {
     },
     { section: 'Reports', items: [{ label: 'Reports', to: '/agri/reports', icon: 'report' }] },
   ],
+  // My Orders, Profile Settings and Logout are in the account menu (top right).
   buyer: [
     {
       section: 'Marketplace',
-      items: [
-        { label: 'Shop Fish', to: '/buyer/marketplace', icon: 'store' },
-        { label: 'My Orders', to: '/buyer/orders', icon: 'bag' },
-      ],
-    },
-    {
-      section: 'Settings',
-      items: [{ label: 'Profile Settings', to: '/buyer/settings/profile', icon: 'settings' }],
+      items: [{ label: 'Shop Fish', to: '/buyer/marketplace', icon: 'store' }],
     },
   ],
   admin: [
@@ -85,6 +78,35 @@ export const NAV_CONFIG = {
         { label: 'Data Export / Backup', to: '/admin/backup', icon: 'download' },
       ],
     },
+    // The Agriculture Office pages, except their Fishponds list and dashboard
+    // (the admin's dashboard has the "Fishponds to Follow Up" table instead).
+    {
+      section: 'Management',
+      items: [
+        { label: 'Fishpond Owners', to: '/admin/owners', icon: 'users' },
+        { label: 'Fisherfolk Registration', to: '/admin/fisherfolk', icon: 'approval' },
+        { label: 'Registered List', to: '/admin/registered-list', icon: 'clipboard' },
+      ],
+    },
+    {
+      section: 'Monitoring',
+      items: [
+        { label: 'Production', to: '/admin/monitoring/production', icon: 'fish' },
+        { label: 'Mortality Overview', to: '/admin/monitoring/mortality', icon: 'mortality' },
+        { label: 'Growth Overview', to: '/admin/monitoring/growth', icon: 'growth' },
+        { label: 'Harvest Overview', to: '/admin/monitoring/harvest', icon: 'harvest' },
+      ],
+    },
+    { section: 'Reports', items: [{ label: 'Reports', to: '/admin/reports', icon: 'report' }] },
+  ],
+};
+
+// Account-menu pages (top right), per role.
+export const ACCOUNT_MENU = {
+  fishpond_owner: [{ label: 'Profile Settings', to: '/owner/settings/profile', icon: 'settings' }],
+  buyer: [
+    { label: 'My Orders', to: '/buyer/orders', icon: 'bag' },
+    { label: 'Profile Settings', to: '/buyer/settings/profile', icon: 'settings' },
   ],
 };
 
@@ -96,11 +118,9 @@ export const ROLE_HOME = {
 };
 
 export function getPageTitle(pathname, role) {
-  const sections = NAV_CONFIG[role] || [];
-  for (const section of sections) {
-    for (const item of section.items) {
-      if (pathname === item.to || pathname.startsWith(`${item.to}/`)) return item.label;
-    }
+  const items = [...(NAV_CONFIG[role] || []).flatMap((s) => s.items), ...(ACCOUNT_MENU[role] || [])];
+  for (const item of items) {
+    if (pathname === item.to || pathname.startsWith(`${item.to}/`)) return item.label;
   }
   return 'AquaTrack';
 }

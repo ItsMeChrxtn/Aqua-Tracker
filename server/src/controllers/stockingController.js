@@ -24,7 +24,7 @@ const prepare = async ({ data, cycle }) => {
 };
 
 const beforeRemove = async ({ record }) => {
-  if (record.isInitial) throw new ApiError(400, "Batch 1 is the cycle's initial stock and cannot be deleted");
+  if (record.isInitial) throw new ApiError(400, "The first batch is the cycle's initial stock and cannot be deleted");
 };
 
 module.exports = createRecordHandlers(StockingRecord, { targetType: 'StockingRecord', pickFields, prepare, beforeRemove });

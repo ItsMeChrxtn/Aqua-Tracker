@@ -4,7 +4,7 @@ const { ApiError } = require('../middleware/errorHandler');
 const { logActivity } = require('../utils/activityLog');
 const { createNotification } = require('../utils/notify');
 const { assertValidPhone, todayInManila } = require('../utils/validation');
-const { writeApplicationPdf } = require('../utils/fisherfolkPdf');
+const { writeApplicationPdf, loadPhoto } = require('../utils/fisherfolkPdf');
 const { newVerifyCode, ensureVerifyCode, qrPng, verifyUrl } = require('../utils/verification');
 
 const { SOURCE_TYPES } = FisherfolkApplication;
@@ -285,7 +285,7 @@ async function sendPdf(res, app) {
   const name = [app.lastName, app.firstName].filter(Boolean).join('_').replace(/[^\w-]+/g, '_') || 'application';
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="FishR_Application_${name}.pdf"`);
-  writeApplicationPdf(app, res, { qr });
+  writeApplicationPdf(app, res, { qr, photo: await loadPhoto(app.photoUrl) });
 }
 
 const myPdf = asyncHandler(async (req, res) => {

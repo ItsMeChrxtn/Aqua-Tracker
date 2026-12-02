@@ -4,7 +4,8 @@ import { apiErrorMessage } from '../../api/client';
 import Button from '../ui/Button';
 import Modal from '../ui/Modal';
 import { Field, Input, Select, SelectWithOther, Textarea } from '../ui/FormField';
-import { fishLabel } from '../../utils/cycleLabels';
+import { fishLabel, batchOptionLabel } from '../../utils/cycleLabels';
+import { harvestApi } from '../../api/fishponds';
 import { localTodayISO as todayISO } from '../../utils/dates';
 
 function buildInitialForm(fields) {
@@ -15,10 +16,16 @@ function buildInitialForm(fields) {
  * Form for logging one monitoring record (stocking / feeding / mortality /
  * growth) against one of the fishpond's active batches. `fields` describe the
  * inputs; a field with `loadOptions(fishpondId)` gets its choices on open.
+ *
+ * `perBatch` (growth / mortality): the fish picker lists every stocking batch
+ * of the active cycles — each species stocked, with its batch — and the
+ * record is saved against that batch.
  */
-export default function RecordFormModal({ open, onClose, title, api, fields, fishpondId, activeCycles, onSaved, showCyclePicker = true }) {
+export default function RecordFormModal({ open, onClose, title, api, fields, fishpondId, activeCycles, onSaved, showCyclePicker = true, perBatch = false }) {
   const [form, setForm] = useState(() => buildInitialForm(fields));
   const [selectedCycle, setSelectedCycle] = useState('');
+  const [batchOptions, setBatchOptions] = useState(null); // [{ key, cycleId, batchNumber, label, currentCount }]
+  const [selectedBatch, setSelectedBatch] = useState('');
   const [fieldOptions, setFieldOptions] = useState({});
   const [saving, setSaving] = useState(false);
 
@@ -26,14 +33,41 @@ export default function RecordFormModal({ open, onClose, title, api, fields, fis
     if (!open) return;
     setForm(buildInitialForm(fields));
     setSelectedCycle(activeCycles[0]?._id || '');
+    if (perBatch) {
+      setBatchOptions(null);
+      setSelectedBatch('');
+      Promise.all(activeCycles.map((c) => harvestApi.getEstimate(c._id).then((e) => ({ cycle: c, batches: e.batches || [] }))))
+        .then((list) => {
+          const options = list.flatMap(({ cycle, batches }) =>
+            batches
+              .filter((b) => b.currentCount > 0)
+              .map((b) => ({
+                key: `${cycle._id}:${b.batchNumber}`,
+                cycleId: cycle._id,
+                batchNumber: b.batchNumber,
+                currentCount: b.currentCount,
+                label: `${batchOptionLabel(cycle, b)} (${b.currentCount.toLocaleString('en-PH')} fish)`,
+              }))
+          );
+          setBatchOptions(options);
+          setSelectedBatch(options[0]?.key || '');
+        })
+        .catch(() => setBatchOptions([]));
+    }
     fields
       .filter((f) => f.loadOptions)
       .forEach((f) => f.loadOptions(fishpondId).then((options) => setFieldOptions((o) => ({ ...o, [f.name]: options }))));
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const batch = perBatch ? (batchOptions || []).find((o) => o.key === selectedBatch) : null;
+
   const submit = async (e) => {
     e.preventDefault();
-    if (!selectedCycle) {
+    if (perBatch && !batch) {
+      toast.error('Choose which fish (batch) this record is for.');
+      return;
+    }
+    if (!perBatch && !selectedCycle) {
       toast.error('This fishpond has no active production cycle yet. Start one from Fishpond List first.');
       return;
     }
@@ -43,7 +77,8 @@ export default function RecordFormModal({ open, onClose, title, api, fields, fis
       fields.forEach((f) => {
         if (form[f.name] !== '') payload[f.name] = f.type === 'number' ? Number(form[f.name]) : form[f.name];
       });
-      await api.create(selectedCycle, payload);
+      if (batch) payload.batchNumber = batch.batchNumber;
+      await api.create(batch ? batch.cycleId : selectedCycle, payload);
       toast.success('Record saved');
       onClose();
       onSaved?.();
@@ -59,7 +94,19 @@ export default function RecordFormModal({ open, onClose, title, api, fields, fis
   return (
     <Modal open={open} onClose={onClose} title={title}>
       <form onSubmit={submit} className="space-y-4">
-        {activeCycles.length > 0 ? (
+        {perBatch && activeCycles.length > 0 ? (
+          <Field label="Fish Name" required hint="Every species stocked in the active cycle, with its batch">
+            <Select required value={selectedBatch} onChange={(e) => setSelectedBatch(e.target.value)} disabled={batchOptions === null}>
+              {batchOptions === null && <option value="">Loading…</option>}
+              {batchOptions?.length === 0 && <option value="">No fish left in the active cycle</option>}
+              {(batchOptions || []).map((o) => (
+                <option key={o.key} value={o.key}>
+                  {o.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ) : activeCycles.length > 0 ? (
           showCyclePicker && (
           <Field label="Fish Name" required>
             <Select value={selectedCycle} onChange={(e) => setSelectedCycle(e.target.value)}>

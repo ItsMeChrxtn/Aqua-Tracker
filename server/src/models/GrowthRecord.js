@@ -7,7 +7,10 @@ const growthRecordSchema = new mongoose.Schema(
     date: { type: Date, required: true },
     sampleSize: { type: Number, required: true, min: 1 },
     averageWeight: { type: Number, required: true, min: 0 }, // grams
-    averageLength: { type: Number, min: 0 }, // cm, optional
+    // Which stocking batch of the cycle the sample/loss is for (1 = the
+    // cycle's initial stock), and that batch's species.
+    batchNumber: { type: Number, min: 1, default: 1 },
+    species: { type: mongoose.Schema.Types.ObjectId, ref: 'Species' },
     notes: { type: String, trim: true },
     recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },

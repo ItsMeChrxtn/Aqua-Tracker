@@ -12,6 +12,9 @@ export const feeTotal = (fees = {}) =>
 
 export const money = (n) => (n ? formatNumber(Number(n), 2) : '');
 
+export const hectares = (n) =>
+  n === undefined || n === null || n === '' ? '' : Number(n).toLocaleString('en-PH', { maximumFractionDigits: 4 });
+
 const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export const longDate = (value) =>
@@ -51,6 +54,7 @@ export function printOrderOfPayment(value, inspectionNo) {
   <div>Name: <span class="line" style="display:inline-block;width:80%">${escapeHtml(value.name)}</span></div>
   <div class="date"><div class="line" style="text-align:center">${escapeHtml(longDate(value.date))}</div><small>Date</small></div>
   <div style="grid-column: span 2">Address: <span class="line" style="display:inline-block;width:88%">${escapeHtml(value.address)}</span></div>
+  <div style="grid-column: span 2">Area of Fishpond: <span class="line" style="display:inline-block;width:120px;text-align:right">${escapeHtml(hectares(value.areaHectares))}</span> hectare(s)</div>
 </div>
 <h2>ORDER OF PAYMENT</h2>
 <p><b>TO THE MUNICIPAL TREASURER/CASHIER:</b> Please collect the amount specified below:</p>

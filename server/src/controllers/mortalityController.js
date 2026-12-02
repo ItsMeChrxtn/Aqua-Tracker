@@ -2,12 +2,22 @@ const MortalityRecord = require('../models/MortalityRecord');
 const { createRecordHandlers } = require('../utils/recordFactory');
 const { ApiError } = require('../middleware/errorHandler');
 const { getTotalMortality, getTotalStocked, HIGH_MORTALITY_THRESHOLD_PERCENT } = require('../utils/calculations');
+const { resolveBatch } = require('../utils/batches');
 const { createNotification } = require('../utils/notify');
 
 const pickFields = (body) => {
-  const { date, quantity, cause, notes } = body;
+  const { date, quantity, cause, notes, batchNumber } = body;
   if (!date || !quantity) throw new ApiError(400, 'Date and quantity are required');
-  return { date, quantity, cause, notes };
+  return { date, quantity, cause, notes, batchNumber };
+};
+
+// Fish are lost from one stocking batch; it cannot lose more than it has.
+const prepare = async ({ data, cycle }) => {
+  const batch = await resolveBatch(cycle, data.batchNumber);
+  if (Number(data.quantity) > batch.currentCount) {
+    throw new ApiError(400, `${batch.label} (${batch.species?.name || 'fish'}) only has ${batch.currentCount} fish left.`);
+  }
+  return { ...data, batchNumber: batch.batchNumber, species: batch.species?._id };
 };
 
 // After logging mortality, check whether cumulative losses crossed the
@@ -31,4 +41,4 @@ const onCreated = async ({ cycle, req }) => {
   }
 };
 
-module.exports = createRecordHandlers(MortalityRecord, { targetType: 'MortalityRecord', pickFields, onCreated });
+module.exports = createRecordHandlers(MortalityRecord, { targetType: 'MortalityRecord', pickFields, prepare, onCreated });

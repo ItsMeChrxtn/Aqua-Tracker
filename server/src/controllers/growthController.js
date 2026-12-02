@@ -3,14 +3,21 @@ const HarvestEstimateLog = require('../models/HarvestEstimateLog');
 const { createRecordHandlers } = require('../utils/recordFactory');
 const { ApiError } = require('../middleware/errorHandler');
 const { computeHarvestEstimate } = require('../utils/calculations');
+const { resolveBatch } = require('../utils/batches');
 const { createNotification } = require('../utils/notify');
 
 const pickFields = (body) => {
-  const { date, sampleSize, averageWeight, averageLength, notes } = body;
+  const { date, sampleSize, averageWeight, notes, batchNumber } = body;
   if (!date || !sampleSize || averageWeight === undefined) {
     throw new ApiError(400, 'Date, sample size, and average weight are required');
   }
-  return { date, sampleSize, averageWeight, averageLength, notes };
+  return { date, sampleSize, averageWeight, notes, batchNumber };
+};
+
+// The sample belongs to one stocking batch (one species) of the cycle.
+const prepare = async ({ data, cycle }) => {
+  const batch = await resolveBatch(cycle, data.batchNumber);
+  return { ...data, batchNumber: batch.batchNumber, species: batch.species?._id };
 };
 
 // After logging a new weight sample, recompute the harvest estimate, snapshot
@@ -34,13 +41,15 @@ const onCreated = async ({ record, cycle }) => {
   const statusChanged = !previous || previous.readinessStatus !== estimate.readinessStatus;
   if (statusChanged && ['near_harvest', 'ready_for_harvest'].includes(estimate.readinessStatus)) {
     const label = estimate.readinessStatus === 'ready_for_harvest' ? 'ready for harvest' : 'nearing harvest weight';
+    const batch = estimate.batches.find((b) => b.batchNumber === record.batchNumber);
+    const fish = batch?.species?.name || (cycle.species ? cycle.species.name : 'Unknown species');
     await createNotification({
       user: cycle.fishpond.owner,
       fishpond: cycle.fishpond._id,
       type: 'near_harvest',
-      message: `${cycle.fishpond.name} (${cycle.species ? cycle.species.name : 'Unknown species'}) is ${label} — estimated ${estimate.estimatedHarvestKg} kg.`,
+      message: `${cycle.fishpond.name} (${fish}) is ${label} — estimated ${estimate.estimatedHarvestKg} kg.`,
     });
   }
 };
 
-module.exports = createRecordHandlers(GrowthRecord, { targetType: 'GrowthRecord', pickFields, onCreated });
+module.exports = createRecordHandlers(GrowthRecord, { targetType: 'GrowthRecord', pickFields, prepare, onCreated });

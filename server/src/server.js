@@ -4,7 +4,10 @@ const connectDB = require('./config/db');
 
 const PORT = process.env.PORT || 5000;
 
-connectDB().then(() => {
+const { runMigrations } = require('./utils/migrations');
+
+connectDB().then(async () => {
+  await runMigrations();
   app.listen(PORT, () => {
     console.log(`[server] AquaTrack API listening on http://localhost:${PORT}`);
   });

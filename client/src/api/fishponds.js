@@ -51,3 +51,9 @@ export const harvestApi = {
   logHarvest: (cycleId, data) => client.post(`/cycles/${cycleId}/harvest`, data).then((r) => r.data),
   history: (fishpondId, params) => client.get(`/fishponds/${fishpondId}/harvest-history`, { params }).then((r) => r.data.logs),
 };
+
+// The owner's harvests (newest first) for Product Management's
+// "Select Harvest Record"; each says which product it is listed as, if any.
+export const harvestRecordApi = {
+  list: () => client.get('/harvest-records').then((r) => r.data.harvests),
+};

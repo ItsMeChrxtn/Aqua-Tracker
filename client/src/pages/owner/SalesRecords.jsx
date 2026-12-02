@@ -15,8 +15,9 @@ import LineTrendChart from '../../components/charts/LineTrendChart';
 import SpeciesFilterSelect from '../../components/charts/SpeciesFilterSelect';
 import { formatDate, formatNumber } from '../../utils/format';
 import IconButton from '../../components/ui/IconButton';
-
 import { localTodayISO as todayISO } from '../../utils/dates';
+import { cycleName } from '../../utils/cycleLabels';
+
 const EMPTY_FORM = { date: todayISO(), buyerName: '', quantityKg: '', pricePerKg: '', notes: '' };
 
 export default function SalesRecords() {
@@ -142,7 +143,7 @@ export default function SalesRecords() {
               { key: 'quantityKg', header: 'Quantity (kg)', render: (r) => formatNumber(r.quantityKg, 1) },
               { key: 'pricePerKg', header: 'Price/kg', render: (r) => `₱${formatNumber(r.pricePerKg, 2)}` },
               { key: 'totalAmount', header: 'Total Amount', render: (r) => `₱${formatNumber(r.totalAmount, 2)}` },
-              { key: 'batch', header: 'Batch', render: (r) => r.cycle?.batchName || '—' },
+              { key: 'batch', header: 'Cycle', render: (r) => (r.cycle ? cycleName(r.cycle) : '—') },
               {
                 key: 'actions',
                 header: '',
@@ -163,7 +164,7 @@ export default function SalesRecords() {
             <Field label="Batch / Cycle" required>
               <Select value={selectedCycle} onChange={(e) => setSelectedCycle(e.target.value)}>
                 {activeCycles.map((c) => (
-                  <option key={c._id} value={c._id}>{c.batchName || c._id.slice(-6)} — {c.species?.name}</option>
+                  <option key={c._id} value={c._id}>{cycleName(c)} — {c.species?.name}</option>
                 ))}
               </Select>
             </Field>

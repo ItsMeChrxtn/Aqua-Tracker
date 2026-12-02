@@ -28,6 +28,5 @@ export const GROWTH_FIELDS = [
   { name: 'date', label: 'Date', type: 'date', required: true },
   { name: 'sampleSize', label: 'Sample Size', type: 'number', required: true, unit: 'fish' },
   { name: 'averageWeight', label: 'Average Weight', type: 'number', required: true, unit: 'g' },
-  { name: 'averageLength', label: 'Average Length', type: 'number', unit: 'cm' },
   { name: 'notes', label: 'Notes', type: 'textarea' },
 ];
